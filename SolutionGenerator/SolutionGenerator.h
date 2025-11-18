@@ -1,173 +1,162 @@
 #ifndef SOLUTION_GENERATOR_H_INCLUDED
 #define SOLUTION_GENERATOR_H_INCLUDED
 
-#include "Json.hpp"
 #include <string>
+#include <filesystem>
+#include "nlohmann.hpp"
+#include "define.h"
 
-namespace SolutionGenerator {
-
-
-std::string GenerateGuid();
-
-
-
-void CheckVersion( std::string const& repositoryName );
+namespace fs = std::filesystem;
 
 
+class SolutionGenerator final
+{
+public:
+    SolutionGenerator() = default;
+    ~SolutionGenerator() = default;
 
-int CreateRepository( std::string const& repositoryName,
-                      std::string const& solutionName,
-                      std::string const& projectName,
-                      bool pch,
-                      bool vcpkg,
-                      bool lib,
-                      bool window );
+    explicit SolutionGenerator( SolutionGenerator const& ) = delete;
+    explicit SolutionGenerator( SolutionGenerator&& ) = delete;
+    SolutionGenerator& operator=( SolutionGenerator const& ) = delete;
+    SolutionGenerator& operator=( SolutionGenerator&& ) = delete;
+    
+    struct Property;
+    struct Project;
+    struct Vcxproj;
+    struct UserVcxproj;
 
-int CreateBats( std::string const& repositoryName );
+    // ===== INITIATE ===== //
+    
+    [[nodiscard]] int32 SetPath( std::string const& path, bool8 create = false );
+    [[nodiscard]] int32 CheckSolutionExists();
 
-int CreateProject( std::string const& repositoryName,
-                   std::string const& projectName,
-                   bool startup,
-                   bool pch,
-                   bool vcpkg,
-                   bool lib,
-                   bool window );
+    // ===== IDE ===== //
 
-int RenameProject( std::string const& repositoryName,
-                   std::string const& projectName,
-                   std::string const& newName );
+    [[nodiscard]] int32 Clear() const;
 
-int RemoveProject( std::string const& repositoryName,
-                   std::string const& projectName );
+    [[nodiscard]] int32 Make();
+    [[nodiscard]] int32 Make( std::vector<std::string> const& projectsInput );
 
-int CreateBats( std::string const& repositoryName,
-                std::string const& projectName );
+    [[nodiscard]] int32 Open() const;
 
-int DeleteBats( std::string const& repositoryName,
-                std::string const& projectName );
+    // ===== CREATE ===== //
 
-int CreateProjectConfig( std::string const& repositoryName,
-                         std::string const& projectName,
-                         bool startup,
-                         bool pch,
-                         bool vcpkg,
-                         bool lib,
-                         bool window );
+    [[nodiscard]] int32 CreateSolution( std::string const& solutionName, fs::path const& pathExe ) const;
+    [[nodiscard]] int32 CreateProject( std::string const& projectName, Property properties );
+    // [[nodiscard]] int32 DuplicateProject( std::string const& project, std::string const& newProjectName );
 
-int CreateVcpkgJson( std::string const& repositoryName,
-                     std::string const& projectName );
+    // ===== EDIT ===== //
 
-int CreateProjectSrc( std::string const& repositoryName,
-                      std::string const& projectName,
-                      bool pch,
-                      bool lib,
-                      bool window );
+    [[nodiscard]] int32 RenameSolution( std::string const& newSolutionName );
+    [[nodiscard]] int32 RenameProject( std::string const& projectInput, std::string const& newProjectName );
 
+    [[nodiscard]] int32 AddDependencies( std::string const& projectInput, std::vector<std::string> const& dependencyInputs );
+    [[nodiscard]] int32 RemoveDependencies( std::string const& projectInput, std::vector<std::string> const& dependencyInputs );
 
+    [[nodiscard]] int32 AddProperties( std::string const& projectInput, Property properties );
+    [[nodiscard]] int32 RemoveProperties( std::string const& projectInput, Property properties );
+    [[nodiscard]] int32 SetStartupProject( std::string const& projectInput );
 
-int EditProperties( std::string const& repositoryName,
-                    std::string const& projectName,
-                    std::vector<std::string> const& dependencies,
-                    bool startup,
-                    bool changePch,
-                    bool changeVcpkg,
-                    bool changeLib,
-                    bool changeWindow );
+    [[nodiscard]] int32 AddPortsVcpkg( std::string const& projectInput, std::vector<std::string> const& ports );
+    [[nodiscard]] int32 RemovePortsVcpkg( std::string const& projectInput, std::vector<std::string> const& ports );
 
-int EnablePchProperty( nlohmann::json& settingsJson,
-                       std::string const& repositoryName,
-                       std::string const& projectName,
-                       bool window );
+    // ===== DELETE ===== //
 
-int DisablePchProperty( nlohmann::json& settingsJson,
-                        std::string const& repositoryName,
-                        std::string const& projectName );
+    [[nodiscard]] int32 DeleteSolution();
+    [[nodiscard]] int32 DeleteProject( std::string const& projectInput );
 
-int EnableVcpkgProperty( nlohmann::json& settingsJson,
-                         std::string const& repositoryName,
-                         std::string const& projectName );
+private:
+    [[nodiscard]] static std::string GenerateGuid();
+    [[nodiscard]] static bool8 IsProjectGuid( std::string const& projectInput );
+    [[nodiscard]] Project GetProject( std::string const& projectInput, int32& error );
 
-int DisableVcpkgProperty( nlohmann::json& settingsJson,
-                          std::string const& repositoryName,
-                          std::string const& projectName );
+    [[nodiscard]] int32 MakeProjects( std::vector<std::string>& projectsGuid );
+    [[nodiscard]] static int32 AddDependenciesToSln( Project const& project, std::string& projectsForSln, std::vector<std::string>& projectsGuid );
+    [[nodiscard]] int32 MakeProject( Project const& project );
 
-int EnableLibProperty( nlohmann::json& settingsJson,
-                       std::string const& repositoryName,
-                       std::string const& projectName );
+    [[nodiscard]] int32 AddResToVcxproj( Project const& project, Vcxproj& vcxproj, Vcxproj& vcxprojFilters ) const;
+    [[nodiscard]] int32 AddSrcToVcxproj( Project const& project, Vcxproj& vcxproj, Vcxproj& vcxprojFilters  ) const;
 
-int DisableLibProperty( nlohmann::json& settingsJson,
-                        std::string const& repositoryName,
-                        std::string const& projectName );
+    [[nodiscard]] int32 AddDependency( Project& project, std::string const& dependencyInput );
+    [[nodiscard]] int32 RemoveDependency( Project& project, std::string const& dependencyInput );
 
-int AddDependency( nlohmann::json& settingsJson,
-                   std::string const& repositoryName,
-                   std::string const& projectName,
-                   std::string const& dependency );
+    [[nodiscard]] int32 EnablePropertyPch( Project& project, bool8 window, uint8 printStatus ) const;
+    [[nodiscard]] int32 EnablePropertyVcpkg( Project& project, uint8 printStatus );
+    [[nodiscard]] int32 EnablePropertyLib( Project& project, uint8 printStatus ) const;
+    [[nodiscard]] int32 EnablePropertyWindow( Project& project, uint8 printStatus ) const;
 
-int AddDependency( std::string const& repositoryName,
-                   std::string const& projectName,
-                   std::vector<std::string> const& dependencies );
+    [[nodiscard]] int32 DisablePropertyPch( Project& project, uint8 printStatus ) const;
+    [[nodiscard]] int32 DisablePropertyVcpkg( Project& project, uint8 printStatus );
+    [[nodiscard]] int32 DisablePropertyLib( Project& project, uint8 printStatus ) const;
+    [[nodiscard]] int32 DisablePropertyWindow( Project& project, uint8 printStatus ) const;
 
-int RemoveDependency( nlohmann::json& settingsJson,
-                      std::string const& projectName,
-                      std::string const& dependency );
+    [[nodiscard]] int32 AddPortVcpkg( Project const& project, nlohmann::json& vcpkgJson, std::string const& port ) const;
+    [[nodiscard]] int32 RemovePortVcpkg( Project const& project, nlohmann::json& vcpkgJson, std::string const& port ) const;
+    
+    // ===== PATHS ===== //
 
-int RemoveDependency( std::string const& repositoryName,
-                      std::string const& projectName,
-                      std::vector<std::string> const& dependencies );
+    std::string m_path;
+    std::string m_pathBin;
+    std::string m_pathConfig;
+    std::string m_pathIde;
+    std::string m_pathLib;
+    std::string m_pathRes;
+    std::string m_pathSrc;
 
-int AddPortVcpkg( nlohmann::json& settingsJson,
-                  nlohmann::json& vcpkgJson,
-                  std::string const& repositoryName,
-                  std::string const& projectName,
-                  std::string const& port );
-
-int AddPortVcpkg( std::string const& repositoryName,
-                  std::string const& projectName,
-                  std::vector<std::string> const& ports );
+    std::string m_pathSettings;
+    nlohmann::json m_settingsJson;
+};
 
 
+struct SolutionGenerator::Property
+{
+    enum Bits: uint8 { PCH_BIT, VCPKG_BIT, LIB_BIT, WINDOW_BIT };
+    enum Enum: uint8 { NONE,
+        PCH     = 1 << PCH_BIT,
+        VCPKG   = 1 << VCPKG_BIT,
+        LIB     = 1 << LIB_BIT,
+        WINDOW  = 1 << WINDOW_BIT,
+    } bitmask = NONE;
 
-int MakeSolution( std::string const& repositoryName,
-                  bool clear,
-                  bool open );
+    [[nodiscard]] constexpr bool8 HasO( Enum property ) const;
+    [[nodiscard]] constexpr bool8 HasA( Enum property ) const;
+    [[nodiscard]] constexpr bool8 HasntA( Enum property ) const;
 
-int MakeSolution( std::string const& repositoryName,
-                  std::string const& projectName,
-                  bool clear,
-                  bool open );
+    constexpr void Add( Enum property );
+    constexpr void Remove( Enum property );
+};
 
-int MakeSolution( std::string const& repositoryName,
-                  std::vector<std::array<std::string, 2>>& projects,
-                  nlohmann::json const& settingsJson,
-                  bool clear,
-                  bool open );
+ENUM_OPERATORS( SolutionGenerator::Property::Enum )
 
-int AddDependenciesToSln( nlohmann::json const& settingsJson,
-                          std::string const& projectName,
-                          std::string& projectsForSln,
-                          std::vector<std::array<std::string, 2>>& projects );
+constexpr SolutionGenerator::Property operator|( SolutionGenerator::Property const a, SolutionGenerator::Property const b ) { return { a.bitmask | b.bitmask }; }
+constexpr SolutionGenerator::Property operator&( SolutionGenerator::Property const a, SolutionGenerator::Property const b ) { return { a.bitmask & b.bitmask }; }
+constexpr SolutionGenerator::Property operator^( SolutionGenerator::Property const a, SolutionGenerator::Property const b ) { return { a.bitmask ^ b.bitmask }; }
 
-int MakeProject( std::string const& repositoryName,
-                 std::string const& projectName,
-                 nlohmann::json const& settingsJson );
+[[nodiscard]] constexpr bool8 SolutionGenerator::Property::HasO( Enum const property ) const { return bitmask & property; }
+[[nodiscard]] constexpr bool8 SolutionGenerator::Property::HasA( Enum const property ) const { return ( bitmask & property ) == property; }
+[[nodiscard]] constexpr bool8 SolutionGenerator::Property::HasntA( Enum const property ) const { return ( bitmask & property ) == false; }
 
-int AddSrcToVcxproj( std::string const& srcPath,
-                     std::string const& subFolder,
-                     std::string& clIncludes,
-                     std::string& clCompiles,
-                     std::string& clIncludesFilters,
-                     std::string& clCompilesFilters );
-
-int AddResToVcxproj( std::string const& resPath,
-                     std::string const& subFolder,
-                     std::string& images,
-                     std::string& nones,
-                     std::string& imagesFilters,
-                     std::string& nonesFilters );
+constexpr void SolutionGenerator::Property::Add( Enum const property ) { bitmask |= property; }
+constexpr void SolutionGenerator::Property::Remove( Enum const property ) { bitmask &= ~property; }
 
 
-}
+struct SolutionGenerator::Project
+{
+    std::string name;
+    std::string guid;
+    nlohmann::json& json;
+};
+
+struct SolutionGenerator::Vcxproj
+{
+    struct { std::string images, shaders, nones; } res;
+    struct { std::string clIncludes, clCompiles; } src;
+};
+
+struct SolutionGenerator::UserVcxproj
+{
+    std::string addDep, addIncDir, addLibDir, preproDef;
+};
 
 
 #endif

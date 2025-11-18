@@ -163,11 +163,26 @@
     <ClCompile Include="Utils.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Json.hpp" />
+    <ClInclude Include="define.h" />
+    <ClInclude Include="nlohmann.hpp" />
     <ClInclude Include="main.h" />
+    <ClInclude Include="resource.h" />
     <ClInclude Include="Settings.h" />
     <ClInclude Include="SolutionGenerator.h" />
     <ClInclude Include="Utils.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="banner.png" />
+    <Image Include="icon.ico" />
+    <Image Include="icon128x128.png" />
+    <Image Include="icon16x16.png" />
+    <Image Include="icon256x256.png" />
+    <Image Include="icon32x32.png" />
+    <Image Include="icon48x48.png" />
+    <Image Include="icon64x64.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="SolutionGenerator.rc" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
